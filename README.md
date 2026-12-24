@@ -3,7 +3,8 @@ Updated christmas ecard sender but for python
 
 ## Usage
 
-1. Copy `config.template.py` to `config.py` and fill in the SMTP details.
+1. Copy `config.template.py` to `config.py` and fill in the SMTP details for
+   `innkeeper@lionmotel.com`. The script refuses to send from any other address.
 2. Put the people to send to in `recipients.csv` (`name,email`).
 3. Prepare the card and check it — this sends nothing and writes `preview.html`:
 

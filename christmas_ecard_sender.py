@@ -10,6 +10,8 @@ from html import escape
 CARD_YEAR = 2026
 CARD_IMAGE = 'lionmotel_2026.jpeg'
 CARD_SUBJECT = "Happy Holidays from the Lion Motel! 🎄"
+# The card must always go out from the motel mailbox, never a personal one.
+CARD_SENDER = 'innkeeper@lionmotel.com'
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PREVIEW_FILE = 'preview.html'
@@ -133,7 +135,8 @@ def preview(recipients):
     with open(preview_path, 'w', encoding='utf-8') as f:
         f.write(card_sender.create_html_message(sample_name, image_src=CARD_IMAGE))
 
-    print(f"\nSubject: {CARD_SUBJECT}")
+    print(f"\nFrom: {CARD_SENDER}")
+    print(f"Subject: {CARD_SUBJECT}")
     print(f"{len(to_send)} card(s) prepared, {len(skipped)} already sent or repeated. Nothing was sent.")
     print(f"Preview written to {preview_path}")
 
@@ -155,6 +158,9 @@ def main():
 
     # Credentials are only needed when really sending
     from config import SMTP_EMAIL, SMTP_PASSWORD, SMTP_SERVER, SMTP_PORT
+    if SMTP_EMAIL.strip().lower() != CARD_SENDER:
+        raise SystemExit(f"Not sending: config.py is set up for {SMTP_EMAIL}, "
+                         f"but the card must be sent from {CARD_SENDER}.")
     card_sender = ChristmasCardSender(SMTP_EMAIL, SMTP_PASSWORD, SMTP_SERVER, SMTP_PORT)
 
     if args.test:
