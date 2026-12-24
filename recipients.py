@@ -6,8 +6,8 @@ def load_recipients(file_path):
         reader = csv.DictReader(file)
         for row in reader:
             recipients.append({
-                'name': row['name'],
-                'email': row['email']
+                'name': row['name'].strip(),
+                'email': row['email'].strip()
             })
     return recipients
 

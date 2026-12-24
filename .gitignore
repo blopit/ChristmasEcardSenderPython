@@ -29,3 +29,9 @@ var/
 *.egg-info/
 .installed.cfg
 *.egg
+
+# Local card preview
+preview.html
+
+# Record of who has already been sent this year's card
+sent_*.txt
