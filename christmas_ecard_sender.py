@@ -13,6 +13,37 @@ CARD_SUBJECT = "Happy Holidays from the Lion Motel! 🎄"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PREVIEW_FILE = 'preview.html'
+# Addresses that have already been sent this year's card, one per line.
+# Kept so that running the script again never sends anyone a second card.
+SENT_LOG = os.path.join(BASE_DIR, f'sent_{CARD_YEAR}.txt')
+
+
+def load_sent():
+    if not os.path.exists(SENT_LOG):
+        return set()
+    with open(SENT_LOG, 'r', encoding='utf-8') as f:
+        return {line.strip().lower() for line in f if line.strip()}
+
+
+def record_sent(email):
+    with open(SENT_LOG, 'a', encoding='utf-8') as f:
+        f.write(email.strip().lower() + '\n')
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def split_pending(recipients):
+    """Return (to_send, skipped): drops repeated addresses and anyone already sent."""
+    seen = load_sent()
+    to_send, skipped = [], []
+    for recipient in recipients:
+        key = recipient["email"].lower()
+        if key in seen:
+            skipped.append(recipient)
+        else:
+            seen.add(key)
+            to_send.append(recipient)
+    return to_send, skipped
 
 
 class ChristmasCardSender:
@@ -89,10 +120,13 @@ class ChristmasCardSender:
 def preview(recipients):
     """Build every card without connecting to the mail server."""
     card_sender = ChristmasCardSender('preview@example.com', '', '', 0)
+    to_send, skipped = split_pending(recipients)
 
-    for recipient in recipients:
+    for recipient in to_send:
         card_sender.build_message(recipient["email"], recipient["name"])
         print(f"Would send to {recipient['name']} ({recipient['email']})")
+    for recipient in skipped:
+        print(f"Already sent, would skip {recipient['name']} ({recipient['email']})")
 
     sample_name = recipients[0]["name"] if recipients else "Friend"
     preview_path = os.path.join(BASE_DIR, PREVIEW_FILE)
@@ -100,7 +134,7 @@ def preview(recipients):
         f.write(card_sender.create_html_message(sample_name, image_src=CARD_IMAGE))
 
     print(f"\nSubject: {CARD_SUBJECT}")
-    print(f"{len(recipients)} card(s) prepared. Nothing was sent.")
+    print(f"{len(to_send)} card(s) prepared, {len(skipped)} already sent or repeated. Nothing was sent.")
     print(f"Preview written to {preview_path}")
 
 
@@ -124,10 +158,23 @@ def main():
     card_sender = ChristmasCardSender(SMTP_EMAIL, SMTP_PASSWORD, SMTP_SERVER, SMTP_PORT)
 
     if args.test:
-        recipients = [{"name": "Test", "email": args.test}]
+        # Test cards are not recorded, so the real send still reaches this address
+        card_sender.send_card(args.test, "Test")
+        return
 
-    sent = sum(card_sender.send_card(r["email"], r["name"]) for r in recipients)
-    print(f"\nSent {sent} of {len(recipients)} card(s).")
+    to_send, skipped = split_pending(recipients)
+    for recipient in skipped:
+        print(f"Skipping {recipient['name']} ({recipient['email']}): already sent or repeated")
+
+    sent = 0
+    for recipient in to_send:
+        if card_sender.send_card(recipient["email"], recipient["name"]):
+            record_sent(recipient["email"])
+            sent += 1
+
+    print(f"\nSent {sent} of {len(to_send)} card(s); skipped {len(skipped)}.")
+    if sent < len(to_send):
+        print("Some cards failed. Run again to retry only those; nobody gets a second card.")
 
 
 if __name__ == "__main__":

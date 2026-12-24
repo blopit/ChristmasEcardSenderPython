@@ -23,6 +23,10 @@ Updated christmas ecard sender but for python
    python christmas_ecard_sender.py --send
    ```
 
+Every address that has been sent a card is recorded in `sent_<year>.txt`.
+Running `--send` again skips those addresses, so nobody gets a second card —
+if a run fails partway, just run it again to pick up the rest.
+
 ## New year, new card
 
 Add the new image to the repo and update `CARD_YEAR`, `CARD_IMAGE` and

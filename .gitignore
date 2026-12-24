@@ -32,3 +32,6 @@ var/
 
 # Local card preview
 preview.html
+
+# Record of who has already been sent this year's card
+sent_*.txt
